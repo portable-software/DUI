@@ -1,0 +1,26 @@
+#ifndef DUI_ELEMS_BUTTON_H
+#define DUI_ELEMS_BUTTON_H
+
+enum { // DUI_ElemPropID
+	DUIi_ELEMPROP_ELEM(BUTTON),
+
+	// Style (default is NORMAL)
+	DUI_ELEMPROP_BUTTON_STYLE, // DUI_ButtonStyle
+
+	// Hotkey char (default is 0)
+	// - 0 for auto, -1 for none
+	DUI_ELEMPROP_BUTTON_HOTKEYCHAR, // uint32_t
+
+	DUIi_UENUM(ELEMPROP_BUTTON)
+};
+
+typedef unsigned DUI_ButtonStyle;
+enum {
+	DUI_BUTTONSTYLE_DEFAULT,
+	DUI_BUTTONSTYLE_NORMAL,
+	DUI_BUTTONSTYLE_DROPDOWN,
+	DUI_BUTTONSTYLE_SPLITDROPDOWN,
+	DUIi_UENUM(BUTTONSTYLE)
+};
+
+#endif

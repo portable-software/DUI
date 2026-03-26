@@ -1,0 +1,13 @@
+#ifndef DUI_ELEMS_TOOLBOX_H
+#define DUI_ELEMS_TOOLBOX_H
+
+// TODO
+
+enum { // DUI_ElemPropID
+	DUIi_ELEMPROP_ELEM(TOOLBOX),
+
+
+	DUIi_UENUM(ELEMPROP_TOOLBOX)
+};
+
+#endif

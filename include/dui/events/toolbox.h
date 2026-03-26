@@ -1,0 +1,6 @@
+#ifndef DUI_EVENTS_TOOLBOX_H
+#define DUI_EVENTS_TOOLBOX_H
+
+// TODO
+
+#endif

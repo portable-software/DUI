@@ -1,0 +1,6 @@
+#ifndef DUI_EVENTS_PROGRESSBAR_H
+#define DUI_EVENTS_PROGRESSBAR_H
+
+// TODO
+
+#endif

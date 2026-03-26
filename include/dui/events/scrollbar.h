@@ -1,0 +1,6 @@
+#ifndef DUI_EVENTS_SCROLLBAR_H
+#define DUI_EVENTS_SCROLLBAR_H
+
+// TODO
+
+#endif

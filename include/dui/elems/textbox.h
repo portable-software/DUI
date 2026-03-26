@@ -1,0 +1,25 @@
+#ifndef DUI_ELEMS_TEXTBOX_H
+#define DUI_ELEMS_TEXTBOX_H
+
+enum { // DUI_ElemPropID
+	DUIi_ELEMPROP_ELEM(TEXTBOX),
+
+	// Textbox style (default is NORMAL)
+	DUI_ELEMPROP_TEXTBOX_STYLE, // DUI_TextboxStyle
+
+	// Placeholder text (default is NULL)
+	DUI_ELEMPROP_TEXTBOX_PLACEHOLDER, // const char* text, DUI_Bool plain, DUI_Bool nodup
+
+	DUIi_UENUM(ELEMPROP_TEXTBOX)
+};
+
+typedef unsigned DUI_TextboxStyle;
+enum {
+	DUI_TEXTBOXSTYLE_NORMAL,
+	DUI_TEXTBOXSTYLE_MULTILINE,
+	DUI_TEXTBOXSTYLE_PASSWORD,
+	DUI_TEXTBOXSTYLE_NUMERICAL,
+	DUIi_UENUM(TEXTBOXSTYLE)
+};
+
+#endif

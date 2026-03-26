@@ -1,0 +1,9 @@
+[submodule "external/ConfIO"]
+	path = external/ConfIO
+	url = https://codeberg.org/non-bloat-collective/ConfIO
+[submodule "external/libschrift"]
+	path = external/libschrift
+	url = https://github.com/tomolt/libschrift
+[submodule "external/nanosvg"]
+	path = external/nanosvg
+	url = https://github.com/memononen/nanosvg
