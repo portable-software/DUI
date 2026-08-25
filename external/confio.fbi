@@ -1,0 +1,24 @@
+call initftrs, stdio
+
+local TARGET = $OUTDIR/libconfio.a
+
+if-not $(rules $TARGET)
+	local ARGS CFLAGS
+	CFLAGS = {}
+	ARGS = OUTDIR=../../$OUTDIR OBJDIR=../../$OBJDIR O=$O
+	if $(call is-true, $DEBUG); ARGS += DEBUG=y; end
+	if $(call is-true, $ASAN); ARGS += ASAN=y; end
+	if $(filter pic, $FEATURES); CFLAGS += -fPIC; end
+	if-not $(filter stdio, $FEATURES); ARGS += NOSTDIO=y; end
+	if $CFLAGS; ARGS += CFLAGS=$(join $CFLAGS, ' '); end
+	rule $TARGET, no-input, set ARGS
+		exec make -C $EXTDIR/ConfIO $ARGS static
+	end
+	phony-rule clean-$TARGET, set ARGS, required-by clean
+		exec make -C $EXTDIR/ConfIO $ARGS distclean
+	end
+end
+
+CPPFLAGS = -I$EXTDIR/ConfIO/include
+LDFLAGS = -L$OUTDIR
+LDLIBS = -lconfio

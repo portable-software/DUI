@@ -1,0 +1,19 @@
+call initftrs
+
+local SRCDIR = $EXTDIR/stb
+local TARGET = $OUTDIR/stb_rect_pack.o
+
+if-not $(rules $TARGET)
+	local CFLAGS
+	CFLAGS = {}
+	if $(filter pic, $FEATURES); CFLAGS += -fPIC; end
+	rule $TARGET, extern $SRCDIR/stb_rect_pack.c, $(call c-incs, stb_rect_pack, $SRCDIR, $OBJDIR), set CFLAGS
+		call compile_c, $1[0], $0
+	end
+	phony-rule clean-$TARGET, set TARGET, required-by clean
+		rm $TARGET
+	end
+end
+
+CPPFLAGS = -I$SRCDIR
+mod-rule $ATTACH, 1 $TARGET

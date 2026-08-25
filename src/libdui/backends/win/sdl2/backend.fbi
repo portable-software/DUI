@@ -1,0 +1,5 @@
+if $(not-eq $PLAT, win32)
+    LDLIBS = -lSDL2
+else
+    LDLIBS:= -l:libSDL2.a -lole32 -loleaut32 -limm32 -lsetupapi -lversion -lgdi32 -lwinmm
+end

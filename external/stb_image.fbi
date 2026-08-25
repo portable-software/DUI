@@ -1,0 +1,28 @@
+call initftrs, jpg png bmp tga pic pnm
+
+local SRCDIR = $EXTDIR/stb
+local TARGET = $OUTDIR/stb_image.o
+
+if-not $(rules $TARGET)
+	local CFLAGS CPPFLAGS
+	CFLAGS = {}; CPPFLAGS = {}
+	if $(filter pic, $FEATURES); CFLAGS += -fPIC; end
+	if $(filter jpg, $FEATURES); CPPFLAGS += -DSTBI_ONLY_JPEG; end
+	if $(filter png, $FEATURES); CPPFLAGS += -DSTBI_ONLY_PNG; end
+	if $(filter bmp, $FEATURES); CPPFLAGS += -DSTBI_ONLY_BMP; end
+	if $(filter psd, $FEATURES); CPPFLAGS += -DSTBI_ONLY_PSD; end
+	if $(filter tga, $FEATURES); CPPFLAGS += -DSTBI_ONLY_TGA; end
+	if $(filter gif, $FEATURES); CPPFLAGS += -DSTBI_ONLY_GIF; end
+	if $(filter hdr, $FEATURES); CPPFLAGS += -DSTBI_ONLY_HDR; end
+	if $(filter pic, $FEATURES); CPPFLAGS += -DSTBI_ONLY_PIC; end
+	if $(filter pnm, $FEATURES); CPPFLAGS += -DSTBI_ONLY_PNM; end
+	rule $TARGET, extern $SRCDIR/stb_image.c, $(call c-incs, stb_image, $SRCDIR, $OBJDIR), set CFLAGS CPPFLAGS
+		call compile_c, $1[0], $0
+	end
+	phony-rule clean-$TARGET, set TARGET, required-by clean
+		rm $TARGET
+	end
+end
+
+CPPFLAGS = -I$SRCDIR
+mod-rule $ATTACH, 1 $TARGET

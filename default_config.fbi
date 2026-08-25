@@ -1,0 +1,47 @@
+# To make changes, copy this file as config.fbi
+
+# Backends
+
+	# Notes
+	  # See the backend.fbi files in each backend for their options
+
+	# Syntax
+	  # call backends, <type> <linkage: {int|ext}> [, <backend> [{option|-option}]...]...
+
+	# Example
+	  # # Build win/sdl2 as external with a preference for x11, and joystick/gamepad init disabled
+	  # call backends, win ext, sdl2 prefer-x11 -joy
+
+	# Default windowing backends
+		if $(not-eq $PLAT, win32)
+			call backends, win int, wayland, x11
+		else
+			call backends, win int, win32
+		end
+		call backends, win ext, sdl2
+
+	# Default rendering backends
+		call backends, rend ext, gl11
+		call backends, rend int, sw
+
+	# Default meshing backends
+		call backends, mesher int, classic
+
+	# Default glyph management backends
+		call backends, glyph int, simple
+
+# Options for libdui
+
+	# Enable/disable dbus usage to receive real-time config changes
+	LIBDUI_USE_DBUS ?= y
+
+# Options for duid
+
+	# None yet
+
+# Options for duiconf
+
+	# Enable/disable dbus usage to broadcast real-time config changes
+	DUICONF_USE_DBUS ?= y
+
+

@@ -22,6 +22,7 @@ enum {
 	DUI_UNIT_PX,      // Logical pixels
 	DUI_UNIT_PT,      // Font points
 	DUI_UNIT_PERC,    // Percent
+	DUI_UNIT_CONTENTS = (1U << 8), // Add to size of contents
 	DUIi_UENUM(UNIT)
 };
 
@@ -96,7 +97,7 @@ enum {
 
 typedef unsigned DUI_Just;
 enum {
-	DUI_JUST_DEFAULT ,    // Will always be 0
+	DUI_JUST_DEFAULT,     // Will always be 0
 	DUI_JUST_CENTER,
 	DUI_JUST_TOP     = 2,
 	DUI_JUST_LEFT    = 2,

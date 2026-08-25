@@ -1,0 +1,175 @@
+version 0.0.0
+phony-default build
+
+include util.fbi
+
+PLAT ?= $(platform)
+ARCH ?= $(platform %arch%)
+if-not $(call is-true, $DEBUG)
+	PLATPATH = release
+else
+	PLATPATH = debug
+	if $(call is-true, $ASAN); PLATPATH += _asan; end
+end
+PLATPATH += /$PLAT/$ARCH
+
+SRCDIR ?= src
+INCDIR ?= include
+OBJDIR ?= obj
+EXTDIR ?= external
+OUTDIR ?= .
+BINDIR ?= bin
+LIBDIR ?= lib
+
+OBJDIR += /$PLATPATH
+BINDIR += /$PLATPATH
+LIBDIR += /$PLATPATH
+
+SYSROOT ?= /usr
+SYSBIN ?= $(SYSROOT)/bin
+SYSINC ?= $(SYSROOT)/include
+SYSLIB ?= $(SYSROOT)/lib
+
+VER_MAJOR = $(regex-subst '#define .*? ',, $(wc-filter '#define DUI_VER_MAJOR *', $INCDIR/dui/version.h, 1))
+VER_MINOR = $(regex-subst '#define .*? ',, $(wc-filter '#define DUI_VER_MINOR *', $INCDIR/dui/version.h, 1))
+VER_PATCH = $(regex-subst '#define .*? ',, $(wc-filter '#define DUI_VER_PATCH *', $INCDIR/dui/version.h, 1))
+VER = ${VER_MAJOR}.${VER_MINOR}.${VER_PATCH}
+
+CC ?= gcc
+LD ?= $CC
+AR ?= ar
+CC = $WRAPPER $PREFIX$CC
+LD = $WRAPPER $PREFIX$LD
+AR = $WRAPPER $PREFIX$AR
+if $(eq $PLAT, win32)
+	WINDRES ?= windres
+	WINDRES = $WRAPPER $PREFIX$WINDRES
+end
+
+if $(not-eq $PLAT, win32)
+	DYN_SUF = .so
+else
+	BIN_SUF = .exe
+	DYN_SUF = .dll
+end
+
+CFLAGS += -std=c99 -Wall -Wextra -Wuninitialized -Wundef
+CPPFLAGS += -I$INCDIR -I$EXTDIR
+LDFLAGS += {}
+LDLIBS += {}
+if-not $(call is-true, $DEBUG)
+	CPPFLAGS += -DNDEBUG
+	O ?= 2
+else
+	CFLAGS += -g -fno-omit-frame-pointer -Wdouble-promotion
+	O ?= g
+	if $(call is-true, $ASAN)
+		CFLAGS += -fsanitize=address
+		LDFLAGS += -fsanitize=address
+	end
+end
+CFLAGS += -O$O
+
+CFLAGS_LIBDUI += {}
+CPPFLAGS_LIBDUI += {}
+LDFLAGS_LIBDUI += {}
+LDLIBS_LIBDUI += {}
+
+CFLAGS_DUID += {}
+CPPFLAGS_DUID += {}
+LDFLAGS_DUID += {}
+LDLIBS_DUID += {}
+
+CFLAGS_DUICONF += {}
+CPPFLAGS_DUICONF += {}
+LDFLAGS_DUICONF += {}
+LDLIBS_DUICONF += {}
+
+SRCDIR_LIBDUI = $SRCDIR/libdui
+SOURCES_LIBDUI = $(wc-ls $SRCDIR_LIBDUI/*.c)
+TARGET_LIBDUI_STATIC = $OUTDIR/$LIBDIR/libdui.a
+TARGET_LIBDUI_DYNAMIC = $OUTDIR/$LIBDIR/libdui${DYN_SUF}
+TARGETS_LIBDUI = $TARGET_LIBDUI_STATIC $TARGET_LIBDUI_DYNAMIC
+
+SRCDIR_DUID = $SRCDIR/duid
+SOURCES_DUID = $(wc-ls $SRCDIR_DUID/*.c)
+TARGET_DUID = $OUTDIR/$BINDIR/duid$BIN_SUF
+
+SRCDIR_DUICONF = $SRCDIR/duiconf
+SOURCES_DUICONF = $(wc-ls $SRCDIR_DUICONF/*.c)
+TARGET_DUICONF = $OUTDIR/$BINDIR/duiconf$BIN_SUF
+
+OBJDIR_EXTERNAL = $OBJDIR/external
+OBJDIR_BACKENDS = $OBJDIR/backends
+
+include $(if $(exists config.fbi); return config.fbi; else; return default_config.fbi; end)
+
+OBJDIR_LIBDUI_STATIC = $OBJDIR/libdui/static
+OBJDIR_LIBDUI_DYNAMIC = $OBJDIR/libdui/dynamic
+OBJECTS_LIBDUI_STATIC = $(pat-subst %, $OBJDIR_LIBDUI_STATIC/%, $(subst /, ' ', $(pat-subst $SRCDIR_LIBDUI/%, %.o, $SOURCES_LIBDUI)))
+OBJECTS_LIBDUI_DYNAMIC = $(pat-subst $SRCDIR_LIBDUI/%, $OBJDIR_LIBDUI_DYNAMIC/%.o, $SOURCES_LIBDUI)
+
+OBJDIR_DUID = $OBJDIR/duid
+OBJECTS_DUID = $(pat-subst $SRCDIR_DUID/%, $OBJDIR_DUID/%.o, $SOURCES_DUID)
+
+OBJDIR_DUICONF = $OBJDIR/duiconf
+OBJECTS_DUICONF = $(pat-subst $SRCDIR_DUICONF/%, $OBJDIR_DUICONF/%.o, $SOURCES_DUICONF)
+
+if $(call is-true, $LIBDUI_USE_DBUS)
+	LDLIBS_LIBDUI += -ldbus-1
+else
+	CPPFLAGS_LIBDUI += -DDUIi_NO_DBUS
+end
+call extdeps, confio
+call attach-extdeps, $TARGET_LIBDUI_STATIC
+call extdep-add-ftrs, pic
+call attach-extdeps, $TARGET_LIBDUI_DYNAMIC
+
+call add-extdeps, $TARGET_DUID, confio
+
+if $(call is-true, $LIBDUI_USE_DBUS)
+	LDLIBS_LIBDUI += -ldbus-1
+else
+	CPPFLAGS_LIBDUI += -DDUICONF_NO_DBUS
+end
+call add-extdeps, $TARGET_DUICONF, confio
+
+phony-rule build,          phony   libdui-dynamic;               end
+phony-rule all,            phony   libdui duid duiconf;          end
+phony-rule libdui,         phony   libdui-static libdui-dynamic; end
+phony-rule libdui-static,  require $TARGET_LIBDUI_STATIC;        end
+phony-rule libdui-dynamic, require $TARGET_LIBDUI_DYNAMIC;       end
+phony-rule duid,           require $TARGET_DUID;                 end
+phony-rule duiconf,        require $TARGET_DUICONF;              end
+
+pat-rule $OBJDIR_LIBDUI_STATIC/%.c.o, extern $SRCDIR_LIBDUI/%.c, $(call c-incs, %, $SRCDIR_LIBDUI, $OBJDIR_LIBDUI_STATIC), create+raw $OBJDIR_LIBDUI_STATIC
+	call compile_c, $(subst ' ', /, $1[0]), $0, $CFLAGS_LIBDUI, $CPPFLAGS_LIBDUI -DDUI_STATIC -DDUI_BACKEND_INTERNAL
+end
+pat-rule $OBJDIR_LIBDUI_DYNAMIC/%.c.o, extern $SRCDIR_LIBDUI/%.c, $(call c-incs, %, $SRCDIR_LIBDUI, $OBJDIR_LIBDUI_DYNAMIC), create+raw $OBJDIR_LIBDUI_DYNAMIC
+	call compile_c, $1[0], $0, -fPIC $CFLAGS_LIBDUI, $CPPFLAGS_LIBDUI -DDUI_DYNAMIC -DDUI_BACKEND_INTERNAL
+end
+rule $TARGET_LIBDUI_STATIC, require $OBJECTS_LIBDUI_STATIC, create $OUTDIR
+	call link_c_static, $1, $0
+end
+rule $TARGET_LIBDUI_DYNAMIC, require $OBJECTS_LIBDUI_DYNAMIC, create $OUTDIR
+	call link_c_dynamic, $1, $0, $LFLAGS_LIBDUI, $LDLIBS_LIBDUI
+end
+
+pat-rule $OBJDIR_DUID/%.c.o, extern $SRCDIR_DUID/%.c, $(call c-incs, %, $SRCDIR_DUID, $OBJDIR_DUID), create-raw $OBJDIR_DUID
+	call compile_c, $1[0], $0
+end
+rule $TARGET_DUID, require $OBJECTS_DUID, create $OUTDIR
+	call link_c, $1, $0
+end
+
+pat-rule $OBJDIR_DUICONF/%.c.o, extern $SRCDIR_DUICONF/%.c, $(call c-incs, %, $SRCDIR_DUICONF, $OBJDIR_DUICONF), create+raw $OBJDIR_DUICONF
+	call compile_c, $1[0], $0
+end
+rule $TARGET_DUICONF, require $OBJECTS_DUICONF, create $OUTDIR
+	call link_c, $1, $0
+end
+
+rule $OUTDIR $OBJDIR_LIBDUI_STATIC $OBJDIR_LIBDUI_DYNAMIC $OBJDIR_DUID $OBJDIR_DUICONF; mkdir $0; end
+
+phony-rule clean; rmdir $OBJDIR; end
+phony-rule distclean, phony+async clean; rm $BIN; end

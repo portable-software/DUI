@@ -1,0 +1,130 @@
+# Utils
+
+define is-true
+	if $(eq $(lower $1), true, y, yes, en, enable, enabled)
+		return ""
+	else-if $(is-num $1)
+		return $(cmp $1 != 0)
+	end
+end
+define is-false
+	if $(eq $(lower $1), false, n, no, dis, disable, disabled)
+		return ""
+	else-if $(is-num $1)
+		return $(cmp $1 == 0)
+	end
+end
+
+define compile_c
+	msg "Compiling $1..."
+	exec $CC -c $CFLAGS $3 $CPPFLAGS $4 -o $2 $1
+	msg "Compiled $1"
+end
+define link_c
+	msg "Linking $2..."
+	$LD $LDFLAGS $3 -o $2 $1 $LDLIBS $4
+	msg "Linked $2"
+end
+define link_c_static
+	msg "Creating $2..."
+	$AR rcs $2 $1
+	msg "Created $2"
+end
+define link_c_dynamic
+	msg "Linking $2..."
+	$LD -shared $LDFLAGS $3 -o $2 $1 $LDLIBS $4
+	msg "Linked $2"
+end
+
+define c-incs
+	pat-rule $3/$1.c.deps, extern $2/$1.c, create-raw $3
+		try
+			inc = $(join $(split-make $(after :, $(exec $CC -E -MM $CFLAGS $CPPFLAGS $1))), "\0")
+		catch
+			return
+		end
+		write-file $0, $inc
+	end
+	return extern+eval 'suppress; split $(read-file $1), "\0"; end' $3/$1.c.deps
+end
+
+define backends
+	1[1] = $(lower $1[1])
+	define-local initftrs; call _initftrs, $*@; end
+	if $(eq $1[1], int, internal)
+		for __b in $*[1..]
+			__b = {}$__b
+			local CFLAGS CPPFLAGS LDFLAGS LDLIBS FEATURES SRCDIR SOURCES
+			CFLAGS = {}; CPPFLAGS = {}; LDFLAGS = {}; LDLIBS = {}; FEATURES = $__b[1..]
+			SRCDIR = $SRCDIR_LIBDUI/backends/$1[0]/$__b[0]
+			SOURCES = $(wc-ls $SRCDIR/*.c)
+
+			include $SRCDIR/backend.fbi
+
+			SOURCES_LIBDUI += $SOURCES
+			prereqs $TARGETS_LIBDUI, {set -, +CFLAGS +CPPFLAGS}, set +LDFLAGS +LDLIBS
+		end
+	else-if $(eq $3, ext, external)
+		for __b in $*[1..]
+			__b = {}$__b
+			local CFLAGS CPPFLAGS LDFLAGS LDLIBS FEATURES SRCDIR OBJDIR +OUTDIR SOURCES OBJECTS __target __extdeps
+			CFLAGS = {}; CPPFLAGS = {}; LDFLAGS = {}; LDLIBS = {}; FEATURES = $__b[1..]
+			SRCDIR = $SRCDIR_LIBDUI/backends/$1[0]/$__b[0]
+			OBJDIR = $OBJDIR_BACKENDS/$1[0]/$__b[0]
+			OUTDIR += $LIBDIR/backends/$1[0]/$__b[0]
+			SOURCES = $(wc-ls $SRCDIR/*.c)
+			__target = $OUTDIR/dui_$1[0]_$__b[0]$DYN_SUF
+
+			include $SRCDIR/backend.fbi
+
+			OBJECTS = $(pat-subst $SRCDIR/%, $OBJDIR/%.o, $SOURCES)
+			rule $OBJDIR $OUTDIR; mkdir $0; end
+			pat-rule $OBJDIR/%.c.o, extern $SRCDIR/%.c, $(call c-incs, %, $SRCDIR, $OBJDIR), {set -, CFLAGS CPPFLAGS}, create+raw $OBJDIR
+				call compile_c, $1[0], $0,, -DDUI_DYNAMIC -DDUI_BACKEND_EXTERNAL
+			end
+			rule $__target, require $OBJECTS, required-by $TARGETS_LIBDUI, set LDFLAGS LDLIBS, create $OUTDIR
+				call link_c_dynamic, $1, $0
+			end
+			call extdep-add-ftrs, pic
+			call attach-extdeps, $__target
+		end
+	else
+		throw EINVAL, "Invalid linkage type (${1[1]}) given for ${1[0]} backend(s) $(join $*[1..], ' ')", ${1[1]}
+	end
+end
+
+define extdeps
+	for d in $*
+		d = {}$d
+		for i = ..$(len $d)
+			if $(eq $d[0], __extdeps[$i][0])
+				__extdeps[$i] += $d[1..]
+				break
+			end
+		else
+			__extdeps += {$d}
+		end
+	end
+end
+define attach-extdeps
+	for __d in $__extdeps
+		local CFLAGS CPPFLAGS LDFLAGS LDLIBS FEATURES ATTACH OBJDIR OUTDIR
+		CFLAGS = {}; CPPFLAGS = {}; LDFLAGS = {}; LDLIBS = {};
+		FEATURES = $__d[1..]; ATTACH = $1
+		define-local initftrs
+			call _initftrs, $*@
+			OUTDIR = $OBJDIR_EXTERNAL/__d[0]/$(join $FEATURES, ' ')
+			OBJDIR = $OUTDIR/obj
+			rule $OUTDIR; mkdir $0; end
+		end
+		include $EXTDIR/__d[0].fbi
+		mod-rule $ATTACH, {set -1, +CFLAGS +CPPFLAGS}, set +LDFLAGS +LDLIBS
+	end
+end
+define add-extdeps; call extdeps, $*[1..]; call attach-extdeps $1; end
+define extdep-add-ftrs; for i = ..$(len $__extdeps); __extdeps[$i] = $__extdeps[$i] $(collapse $*); end; end
+
+define _initftrs
+	FEATURES = $(uniq $(sort $FEATURES))
+	FEATURES = $(uniq $(sort $(filter-out $(pat-subst -%, %, $(wc-filter -*, $FEATURES)), $(collapse $*)) $(wc-filter-out -*, $FEATURES)))
+end

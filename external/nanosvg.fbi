@@ -1,0 +1,20 @@
+call initftrs, rast
+
+local SRCDIR = $EXTDIR/nanosvg
+local TARGET = $OUTDIR/nanosvg.o
+
+if-not $(rules $TARGET)
+	local CFLAGS CPPFLAGS
+	CFLAGS = {}; CPPFLAGS = {-DNANOSVG_IMPLEMENTATION}
+	if $(filter pic, $FEATURES); CFLAGS += -fPIC; end
+	if $(filter rast, $FEATURES); CPPFLAGS += -DNANOSVGRAST_IMPLEMENTATION; end
+	rule $TARGET, extern $SRCDIR/nanosvg.c, $(call c-incs, nanosvg, $SRCDIR, $OBJDIR), set CFLAGS CPPFLAGS
+		call compile_c, $1[0], $0
+	end
+	phony-rule clean-$TARGET, set TARGET, required-by clean
+		rm $TARGET
+	end
+end
+
+CPPFLAGS = -I$SRCDIR
+mod-rule $ATTACH, 1 $TARGET

@@ -70,10 +70,12 @@ enum { // DUI_ElemPropID
 	DUI_ELEMPROP_NEXT, // DUI_ElemID
 
 	// X position (ignored if the element is a child of a container with a direction of LTR or RTL)
-	DUI_ELEMPROP_X, // double
+	DUI_ELEMPROP_X,       // DUI_Unit, double
+	DUI_ELEMPROP_X_VALUE, // double
 
 	// Y position (ignored if the element is a child of a container with a direction of TTB or BTT)
-	DUI_ELEMPROP_Y, // double
+	DUI_ELEMPROP_Y,       // DUI_Unit, double
+	DUI_ELEMPROP_Y_VALUE, // double
 
 	// Z position (elements with a higher Z are displayed above elements with a lower Z)
 	DUI_ELEMPROP_Z, // double
@@ -87,18 +89,28 @@ enum { // DUI_ElemPropID
 	DUI_ELEMPROP_H_VALUE, // double
 
 	// Margin (defaults vary by element type and theme)
-	DUI_ELEMPROP_MARGIN,        // double
-	DUI_ELEMPROP_MARGIN_TOP,    // double
-	DUI_ELEMPROP_MARGIN_BOTTOM, // double
-	DUI_ELEMPROP_MARGIN_LEFT,   // double
-	DUI_ELEMPROP_MARGIN_RIGHT,  // double
+	DUI_ELEMPROP_MARGIN,              // DUI_Unit, double
+	DUI_ELEMPROP_MARGIN_VALUE,        // double
+	DUI_ELEMPROP_MARGIN_TOP,          // DUI_Unit, double
+	DUI_ELEMPROP_MARGIN_TOP_VALUE,    // double
+	DUI_ELEMPROP_MARGIN_BOTTOM,       // DUI_Unit, double
+	DUI_ELEMPROP_MARGIN_BOTTOM_VALUE, // double
+	DUI_ELEMPROP_MARGIN_LEFT,         // DUI_Unit, double
+	DUI_ELEMPROP_MARGIN_LEFT_VALUE,   // double
+	DUI_ELEMPROP_MARGIN_RIGHT,        // DUI_Unit, double
+	DUI_ELEMPROP_MARGIN_RIGHT_VALUE,  // double
 
 	// Padding (defaults vary by element type and theme)
-	DUI_ELEMPROP_PADDING,        // double
-	DUI_ELEMPROP_PADDING_TOP,    // double
-	DUI_ELEMPROP_PADDING_BOTTOM, // double
-	DUI_ELEMPROP_PADDING_LEFT,   // double
-	DUI_ELEMPROP_PADDING_RIGHT,  // double
+	DUI_ELEMPROP_PADDING,              // DUI_Unit, double
+	DUI_ELEMPROP_PADDING_VALUE,        // double
+	DUI_ELEMPROP_PADDING_TOP,          // DUI_Unit, double
+	DUI_ELEMPROP_PADDING_TOP_VALUE,    // double
+	DUI_ELEMPROP_PADDING_BOTTOM,       // DUI_Unit, double
+	DUI_ELEMPROP_PADDING_BOTTOM_VALUE, // double
+	DUI_ELEMPROP_PADDING_LEFT,         // DUI_Unit, double
+	DUI_ELEMPROP_PADDING_LEFT_VALUE,   // double
+	DUI_ELEMPROP_PADDING_RIGHT,        // DUI_Unit, double
+	DUI_ELEMPROP_PADDING_RIGHT_VALUE,  // double
 
 	// Scrollbar mode (default is AUTO)
 	DUI_ELEMPROP_SCROLLBAR,   // DUI_Scrollbar
@@ -219,7 +231,7 @@ typedef struct {
 } DUI_ElemInfo;
 
 // Create a new element
-// - 'parent' can only be -1 for WINDOW elements
+// - 'parent' can be -1 only for WINDOW elements
 // - If 'name' is NULL, an empty string is used
 // - If the 'NOGRAB' flag is given, on failure, 0 is returned, and on success, the element's
 //   refcount is set to 0 and 1 is returned. If 'NOGRAB' is not given, on failure, -1 is returned,
